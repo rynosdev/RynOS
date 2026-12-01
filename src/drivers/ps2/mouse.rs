@@ -49,12 +49,12 @@ static MOVED: AtomicBool = AtomicBool::new(false);
 static BUTTONS: AtomicU8 = AtomicU8::new(0);
 static CLICK: AtomicBool = AtomicBool::new(false);
 
-// pixels under the cursor
+// pixels under the cursor, put back when it moves
 static SAVED: [[AtomicU32; CW as usize]; CH as usize] =
     [const { [const { AtomicU32::new(0) }; CW as usize] }; CH as usize];
 
-// wait for the controller
 fn waitwrite() {
+    // wait until the controller can take a byte
     for _ in 0..100_000 {
         if readport(STATUS) & 2 == 0 {
             return;
@@ -62,7 +62,6 @@ fn waitwrite() {
     }
 }
 
-// wait for data
 fn waitread() {
     for _ in 0..100_000 {
         if readport(STATUS) & 1 != 0 {
@@ -71,32 +70,27 @@ fn waitread() {
     }
 }
 
-// send a controller command
 fn command(value: u8) {
     waitwrite();
     writeport(STATUS, value);
 }
 
-// send a data byte
 fn data(value: u8) {
     waitwrite();
     writeport(DATA, value);
 }
 
-// read one byte
 fn read() -> u8 {
     waitread();
     readport(DATA)
 }
 
-// send a mouse command
 fn send(value: u8) {
     command(0xD4);
     data(value);
     read();
 }
 
-// drop old bytes
 fn flush() {
     for _ in 0..64 {
         if readport(STATUS) & 1 == 0 {
@@ -127,12 +121,11 @@ pub fn init() {
     MOVED.store(true, Ordering::Release);
 }
 
-// read one mouse byte
 pub fn onirq() {
     let value = readport(DATA);
     let index = INDEX.load(Ordering::Relaxed);
 
-    if index == 0 && value & 0x08 == 0 {
+    if index == 0 && value & 0xC8 != 0x08 {
         return;
     }
 
@@ -147,7 +140,7 @@ pub fn onirq() {
 
     let flags = PACKET[0].load(Ordering::Relaxed);
 
-    if flags & 0x80 != 0 || flags & 0xC0 != 0 {
+    if flags & 0xC0 != 0 {
         return;
     }
 
@@ -189,7 +182,6 @@ fn restore(x: i32, y: i32) {
     }
 }
 
-// save pixels and draw the cursor
 fn draw(x: i32, y: i32) {
     for row in 0..CH {
         for col in 0..CW {
@@ -212,6 +204,7 @@ pub fn show() {
     let y = Y.load(Ordering::Acquire);
 
     draw(x, y);
+    framebuffer::flushrect(x as u32, y as u32, CW, CH);
     OX.store(x, Ordering::Release);
     OY.store(y, Ordering::Release);
 }
@@ -222,6 +215,7 @@ pub fn hide() {
 
     if x >= 0 && y >= 0 {
         restore(x, y);
+        framebuffer::flushrect(x as u32, y as u32, CW, CH);
     }
 
     OX.store(-1, Ordering::Release);
@@ -243,6 +237,10 @@ pub fn click() -> Option<(i32, i32)> {
     }
 }
 
+pub fn pressed() -> bool {
+    BUTTONS.load(Ordering::Acquire) & 1 != 0
+}
+
 pub fn update() -> bool {
     if !MOVED.swap(false, Ordering::AcqRel) {
         return false;
@@ -255,9 +253,11 @@ pub fn update() -> bool {
 
     if ox >= 0 && oy >= 0 {
         restore(ox, oy);
+        framebuffer::flushrect(ox as u32, oy as u32, CW, CH);
     }
 
     draw(x, y);
+    framebuffer::flushrect(x as u32, y as u32, CW, CH);
     OX.store(x, Ordering::Release);
     OY.store(y, Ordering::Release);
     true

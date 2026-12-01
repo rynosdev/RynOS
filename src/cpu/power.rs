@@ -12,11 +12,9 @@ use core::sync::atomic::{AtomicU16, Ordering};
 use crate::cpu::interrupts;
 use crate::io::port::{read16, readport, write16, writeport};
 
-// event blocks of the two pm1 chips
 static PM1A: AtomicU16 = AtomicU16::new(0);
 static PM1B: AtomicU16 = AtomicU16::new(0);
 
-// empty idt for the last reset
 static ZERO: [u8; 10] = [0; 10];
 
 fn u16at(ptr: *const u8, off: usize) -> u16 {
@@ -51,7 +49,6 @@ fn checksum(ptr: *const u8, len: usize) -> bool {
     sum == 0
 }
 
-// find the acpi root pointer
 fn rsdp() -> *const u8 {
     let ebda = unsafe { read_unaligned(0x40E as *const u16) } as usize;
 
@@ -100,7 +97,6 @@ fn table(root: *const u8) -> (*const u8, usize) {
     (u32at(root, 16) as *const u8, 4)
 }
 
-// find the fixed acpi table
 fn fadt() -> *const u8 {
     let root = rsdp();
 
@@ -138,7 +134,6 @@ fn fadt() -> *const u8 {
     core::ptr::null()
 }
 
-// enable acpi mode and the power button event
 pub fn init() {
     let f = fadt();
 
@@ -151,7 +146,6 @@ pub fn init() {
     let cnta = u16at(f, 64);
     let cntb = u16at(f, 68);
 
-    // switch the chipset to acpi mode
     if cnta != 0 {
         write16(cnta, read16(cnta) | 1);
     }
@@ -160,7 +154,6 @@ pub fn init() {
         write16(cntb, read16(cntb) | 1);
     }
 
-    // let the power button raise an event
     if evta != 0 {
         write16(evta + 2, read16(evta + 2) | (1 << 8));
         PM1A.store(evta, Ordering::Release);
@@ -172,7 +165,6 @@ pub fn init() {
     }
 }
 
-// true if the power button was pressed
 pub fn poll() -> bool {
     let a = PM1A.load(Ordering::Acquire);
     let b = PM1B.load(Ordering::Acquire);
@@ -204,7 +196,6 @@ fn acpi() -> bool {
         return false;
     }
 
-    // most boards use 5 for soft off
     let value = (5 << 10) | (1 << 13);
 
     write16(pm1a, value);
@@ -216,7 +207,6 @@ fn acpi() -> bool {
     true
 }
 
-// try the reset register from the acpi table
 fn acpireset() -> bool {
     let f = fadt();
 
@@ -224,7 +214,6 @@ fn acpireset() -> bool {
         return false;
     }
 
-    // the flag says the reset register is valid
     if u32at(f, 112) & (1 << 10) == 0 {
         return false;
     }
@@ -248,7 +237,6 @@ fn acpireset() -> bool {
     true
 }
 
-// give the reset time to fire
 fn delay() {
     for _ in 0..1000 {
         readport(0x80);
@@ -262,15 +250,12 @@ pub fn reboot() -> ! {
         delay();
     }
 
-    // chipset reset
     writeport(0xCF9, 0x06);
     delay();
 
-    // pulse the reset line of the keyboard controller
     writeport(0x64, 0xFE);
     delay();
 
-    // an empty idt faults the cpu and resets it
     unsafe {
         asm!("lidt [{}]", "int3", in(reg) &ZERO);
     }
@@ -287,7 +272,7 @@ pub fn shutdown() -> ! {
 
     acpi();
 
-    // fallback for qemu and bochs
+    // ask the chipset to turn the power off
     write16(0x604, 0x2000);
     write16(0xB004, 0x2000);
 

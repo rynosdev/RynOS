@@ -13,7 +13,6 @@ static BUF: [AtomicU8; SIZE] = [const { AtomicU8::new(0) }; SIZE];
 static HEAD: AtomicUsize = AtomicUsize::new(0);
 static TAIL: AtomicUsize = AtomicUsize::new(0);
 
-// add a scancode
 pub fn push(key: u8) {
     let head = HEAD.load(Ordering::Relaxed);
     let next = (head + 1) % SIZE;
@@ -26,7 +25,6 @@ pub fn push(key: u8) {
     HEAD.store(next, Ordering::Release);
 }
 
-// scancode to char
 fn key(code: u8) -> Option<u8> {
     match code {
         0x02..=0x0B => Some(b"1234567890"[(code - 0x02) as usize]),
@@ -52,7 +50,6 @@ fn key(code: u8) -> Option<u8> {
 }
 
 #[allow(dead_code)]
-// get the next key
 pub fn nextk() -> Option<u8> {
     loop {
         let tail = TAIL.load(Ordering::Relaxed);

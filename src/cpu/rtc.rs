@@ -11,25 +11,21 @@ const RTC: u16 = 0x70;
 const DATA: u16 = 0x71;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-// current time
 pub struct Time {
     pub day: u8,
     pub hour: u8,
     pub min: u8,
 }
 
-// read one cmos register
 fn reg(idx: u8) -> u8 {
     writeport(RTC, idx);
     readport(DATA)
 }
 
-// bcd to binary
 fn bcd(value: u8) -> u8 {
     (value & 0x0F) + (value >> 4) * 10
 }
 
-// day of week from date
 fn weekday(year: u32, month: u32, day: u32) -> u8 {
     let add = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4];
     let month = month.clamp(1, 12);
@@ -44,7 +40,6 @@ fn weekday(year: u32, month: u32, day: u32) -> u8 {
     (w + 1) as u8
 }
 
-// short day name
 pub fn name(day: u8) -> &'static str {
     match day {
         1 => "Sun",
@@ -58,7 +53,6 @@ pub fn name(day: u8) -> &'static str {
     }
 }
 
-// read the clock
 pub fn now() -> Time {
     while reg(0x0A) & 0x80 != 0 {}
 

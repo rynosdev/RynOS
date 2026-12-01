@@ -11,8 +11,8 @@ Build & Run
 
 Requirements: rustup (nightly), nasm, qemu, grub-mkrescue, xorriso.
 
-    ./build.sh
-    ./run.sh
+    ./build
+    ./buildandrun
 
 License
 -------

@@ -7,12 +7,8 @@
 
 use crate::video::framebuffer;
 
-// font data
 const DATA: &[u8] = include_bytes!("../../assets/font/ttyp0-8x16b.psf2");
 
-const MAGIC: u32 = 0x72B5_4A86;
-
-// read a little endian number
 fn u32at(off: usize) -> u32 {
     u32::from_le_bytes([
         DATA[off],
@@ -22,7 +18,6 @@ fn u32at(off: usize) -> u32 {
     ])
 }
 
-// font header
 struct Font {
     head: usize,
     count: usize,
@@ -31,18 +26,7 @@ struct Font {
     height: usize,
 }
 
-// read the font header
 fn font() -> Font {
-    if u32at(0) != MAGIC {
-        return Font {
-            head: 32,
-            count: 0,
-            size: 16,
-            width: 8,
-            height: 16,
-        };
-    }
-
     Font {
         head: u32at(8) as usize,
         count: u32at(16) as usize,
@@ -52,17 +36,14 @@ fn font() -> Font {
     }
 }
 
-// char width
 pub fn width() -> u32 {
     font().width as u32
 }
 
-// char height
 pub fn height() -> u32 {
     font().height as u32
 }
 
-// draw one char
 pub fn draw(x: u32, y: u32, ch: u8, color: u32) {
     let f = font();
     let index = ch as usize;
@@ -86,7 +67,6 @@ pub fn draw(x: u32, y: u32, ch: u8, color: u32) {
     }
 }
 
-// draw a string
 pub fn text(x: u32, y: u32, s: &str, color: u32) {
     let mut pos = x;
 
@@ -96,7 +76,6 @@ pub fn text(x: u32, y: u32, s: &str, color: u32) {
     }
 }
 
-// width of a string
 pub fn textw(s: &str) -> u32 {
     s.len() as u32 * width()
 }

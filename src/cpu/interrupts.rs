@@ -16,7 +16,6 @@ const PIC2: u16 = 0xA0;
 const MASK1: u16 = 0x21;
 const MASK2: u16 = 0xA1;
 
-// interrupt entry stubs
 global_asm!(
     r#"
 .global timerstub
@@ -105,17 +104,14 @@ mousestub:
 "#
 );
 
-// small delay for the pic
 fn iowait() {
     writeport(0x80, 0);
 }
 
-// send end of interrupt
 fn eoi() {
     writeport(PIC1, 0x20);
 }
 
-// remap the pic
 pub fn init() {
     writeport(PIC1, 0x11);
     iowait();
@@ -140,27 +136,23 @@ pub fn init() {
 
 pub fn enable() {
     unsafe {
-        // enable interrupts
         asm!("sti", options(nomem, nostack, preserves_flags));
     }
 }
 
 pub fn disable() {
     unsafe {
-        // disable interrupts
         asm!("cli", options(nomem, nostack, preserves_flags));
     }
 }
 
 #[unsafe(no_mangle)]
-// timer interrupt
 extern "C" fn timerirq() {
     pit::onirq();
     eoi();
 }
 
 #[unsafe(no_mangle)]
-// keyboard interrupt
 extern "C" fn keyirq() {
     let key = readport(0x60);
     keyboard::push(key);
@@ -168,7 +160,6 @@ extern "C" fn keyirq() {
 }
 
 #[unsafe(no_mangle)]
-// mouse interrupt
 extern "C" fn mouseirq() {
     mouse::onirq();
     writeport(PIC2, 0x20);

@@ -7,7 +7,6 @@ BITS 32
 
 MAGIC equ 0xE85250D6
 
-; multiboot2 header
 section .multiboot
 align 8
     dd MAGIC
@@ -15,7 +14,6 @@ align 8
     dd hend - hstart
     dd -(MAGIC + 0 + (hend - hstart))
 hstart:
-    ; request a framebuffer
     dw 5
     dw 0
     dd 20
@@ -28,7 +26,6 @@ hstart:
     dd 8
 hend:
 
-; 32 bit entry
 section .text
 global start
 extern kmain
@@ -38,18 +35,16 @@ start:
     mov esp, stop
     mov esi, eax
 
-    ; clear the page tables
+    ; clear the page tables, then map the first 4 gib of memory
     mov edi, pml4
     xor eax, eax
     mov ecx, (pdend - pml4) / 4
     rep stosd
 
-    ; pml4 -> pdpt -> four page dirs
     mov eax, pdpt
     or eax, 3
     mov [pml4], eax
 
-    ; map 4 GiB with 2 MiB pages
     mov edi, pdpt
     mov eax, pd
     mov ecx, 4
@@ -70,7 +65,7 @@ start:
     add edi, 8
     loop .map
 
-; turn on long mode
+; switch the cpu to 64 bit mode
     mov eax, cr4
     or eax, 1 << 5
     mov cr4, eax
@@ -92,7 +87,6 @@ start:
 
 BITS 64
 
-; 64 bit mode
 lmode:
     mov ax, 0x10
     mov ds, ax
@@ -112,7 +106,6 @@ lmode:
     hlt
     jmp .halt
 
-; gdt for long mode
 section .rodata
 align 8
 gdt:
@@ -124,7 +117,6 @@ gdtp:
     dw gdtend - gdt - 1
     dd gdt
 
-; page tables and stack
 section .bss
 align 4096
 pml4:
@@ -137,5 +129,5 @@ pdend:
 
 align 16
 sbot:
-    resb 16384
+    resb 65536
 stop:

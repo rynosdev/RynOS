@@ -9,7 +9,6 @@ use core::arch::asm;
 use core::mem::size_of;
 use core::ptr::{addr_of, addr_of_mut};
 
-// one idt gate
 #[derive(Clone, Copy)]
 #[repr(C)]
 struct Entry {
@@ -23,7 +22,6 @@ struct Entry {
 }
 
 impl Entry {
-    // empty gate
     const fn missing() -> Self {
         Self {
             low: 0,
@@ -36,7 +34,6 @@ impl Entry {
         }
     }
 
-    // gate for a handler address
     const fn gate(addr: u64) -> Self {
         Self {
             low: addr as u16,
@@ -67,12 +64,10 @@ unsafe extern "C" {
     fn mousestub();
 }
 
-// load the interrupt table
 pub fn init() {
     let table = addr_of_mut!(IDT) as *mut Entry;
 
     unsafe {
-        // timer and keyboard gates
         table.add(32).write(Entry::gate(timerstub as *const () as u64));
         table.add(33).write(Entry::gate(keystub as *const () as u64));
         table.add(44).write(Entry::gate(mousestub as *const () as u64));
@@ -84,7 +79,6 @@ pub fn init() {
     };
 
     unsafe {
-        // load idt
         asm!("lidt [{}]", in(reg) &ptr, options(readonly, nostack, preserves_flags));
     }
 }

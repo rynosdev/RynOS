@@ -9,13 +9,11 @@ use core::alloc::{GlobalAlloc, Layout};
 use core::ptr::{self, addr_of_mut};
 use core::sync::atomic::{AtomicBool, Ordering};
 
-// heap size and alignment
 const HSIZE: usize = 4 * 1024 * 1024;
 const HEAD: usize = 32;
 const MINB: usize = 32;
 const HALIGN: usize = 16;
 
-// block header
 #[repr(C)]
 struct Head {
     size: usize,
@@ -23,7 +21,6 @@ struct Head {
     next: *mut Head,
 }
 
-// simple spin lock
 struct Lock(AtomicBool);
 
 impl Lock {
@@ -51,17 +48,14 @@ pub struct Heap;
 #[global_allocator]
 static ALLOC: Heap = Heap;
 
-// round up to alignment
 fn alignup(value: usize, align: usize) -> usize {
     (value + align - 1) & !(align - 1)
 }
 
-// set up the heap
 pub fn init() {
     LOCK.lock();
 
     unsafe {
-        // turn the static heap into one free block
         let base = addr_of_mut!(HEAP) as usize;
         let start = alignup(base, HALIGN);
         let head = start as *mut Head;
@@ -76,10 +70,8 @@ pub fn init() {
     LOCK.unlock();
 }
 
-// find a free block
 unsafe fn find(layout: Layout) -> *mut u8 {
     unsafe {
-        // heap list pointers
         let size = alignup(layout.size().max(1), HALIGN);
         let align = layout.align().max(HALIGN);
 
@@ -134,10 +126,8 @@ unsafe fn find(layout: Layout) -> *mut u8 {
     }
 }
 
-// return a block
 unsafe fn release(ptr: *mut u8) {
     unsafe {
-        // heap list pointers
         let head = (ptr as usize - HEAD) as *mut Head;
         let off = (*head).off;
         let size = (*head).size;
@@ -175,7 +165,6 @@ unsafe fn release(ptr: *mut u8) {
 }
 
 unsafe impl GlobalAlloc for Heap {
-    // allocate memory
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         LOCK.lock();
         let ptr = unsafe { find(layout) };
@@ -183,7 +172,6 @@ unsafe impl GlobalAlloc for Heap {
         ptr
     }
 
-    // free memory
     unsafe fn dealloc(&self, ptr: *mut u8, _layout: Layout) {
         LOCK.lock();
         unsafe { release(ptr) };
@@ -191,7 +179,6 @@ unsafe impl GlobalAlloc for Heap {
     }
 }
 
-// no memory left
 #[alloc_error_handler]
 fn oom(layout: Layout) -> ! {
     panic!("out of memory: {} bytes", layout.size());

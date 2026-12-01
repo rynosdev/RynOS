@@ -9,21 +9,18 @@ use core::arch::asm;
 use core::mem::size_of;
 use core::ptr::addr_of;
 
-// null, code and data
 static GDT: [u64; 3] = [
     0,
     0x00AF9A000000FFFF,
     0x00CF92000000FFFF,
 ];
 
-// pointer for lgdt
 #[repr(C, packed)]
 struct DescriptorPointer {
     limit: u16,
     base: u64,
 }
 
-// load the gdt and reload cs
 pub fn load() {
     let ptr = DescriptorPointer {
         limit: (size_of::<[u64; 3]>() - 1) as u16,

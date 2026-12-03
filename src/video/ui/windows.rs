@@ -8,10 +8,22 @@
 use core::sync::atomic::{AtomicBool, AtomicI32, AtomicUsize, Ordering};
 
 use crate::apps::{PROGRAMS, COUNT};
-use crate::video::{bar, dock, font, framebuffer};
+use crate::video::{font, framebuffer};
+
+use super::{bar, dock, theme};
 
 const TITLE: u32 = 22;
-const CLOSE: u32 = 12;
+const CLOSE: u32 = 14;
+
+const CROSS: [[u8; 7]; 7] = [
+    *b"1000001",
+    *b"0100010",
+    *b"0010100",
+    *b"0001000",
+    *b"0010100",
+    *b"0100010",
+    *b"1000001",
+];
 
 static OPEN: [AtomicBool; COUNT] = [const { AtomicBool::new(false) }; COUNT];
 static X: [AtomicI32; COUNT] = [const { AtomicI32::new(0) }; COUNT];
@@ -27,11 +39,11 @@ fn place(app: usize) {
     let program = &PROGRAMS[app];
     let maxx = framebuffer::width().saturating_sub(program.w);
     let maxy = dock::top().saturating_sub(program.h + TITLE);
-    let x = (maxx / 2 + app as u32 * 40).min(maxx);
-    let y = (bar::BAR + 36 + app as u32 * 40).min(maxy);
+    let x = ((maxx / 2 + app as u32 * 40).min(maxx)) as i32;
+    let y = ((bar::BAR + 24 + app as u32 * 24).min(maxy)) as i32;
 
-    X[app].store(x as i32, Ordering::Release);
-    Y[app].store(y as i32, Ordering::Release);
+    X[app].store(x, Ordering::Release);
+    Y[app].store(y, Ordering::Release);
 }
 
 fn find(app: usize) -> Option<usize> {
@@ -99,16 +111,22 @@ fn close(app: usize) {
     DIRTY.store(true, Ordering::Release);
 }
 
-fn button(x: u32, y: u32) {
-    let cx = x + 8;
-    let cy = y + 5;
-
-    framebuffer::rect(cx, cy, CLOSE, CLOSE, 0xEF5A4C);
-
-    for i in 0..4 {
-        framebuffer::pixel(cx + 4 + i, cy + 4 + i, 0xFFFFFF);
-        framebuffer::pixel(cx + 7 - i, cy + 4 + i, 0xFFFFFF);
+fn cross(x: u32, y: u32) {
+    for row in 0..7 {
+        for col in 0..7 {
+            if CROSS[row][col] == b'1' {
+                framebuffer::pixel(x + col as u32, y + row as u32, theme::WHITE);
+            }
+        }
     }
+}
+
+fn button(x: u32, y: u32) {
+    let cx = x + 7;
+    let cy = y + 4;
+
+    framebuffer::rect(cx, cy, CLOSE, CLOSE, theme::CLOSE);
+    cross(cx + 3, cy + 3);
 }
 
 fn draw(app: usize, active: bool) {
@@ -117,12 +135,16 @@ fn draw(app: usize, active: bool) {
     let y = Y[app].load(Ordering::Acquire) as u32;
     let w = program.w;
     let h = program.h + TITLE;
-    let bar = if active { 0xF3F6FC } else { 0xE3E7EE };
+    let bar = if active {
+        theme::WINBAR
+    } else {
+        theme::WINBAR_OFF
+    };
 
-    framebuffer::rect(x, y, w, h, 0xF8F9FC);
+    framebuffer::rect(x, y, w, h, theme::WINDOW);
     framebuffer::rect(x, y, w, TITLE, bar);
     button(x, y);
-    font::text(x + 30, y + (TITLE - font::height()) / 2, program.name, 0x111827);
+    font::text(x + 30, y + (TITLE - font::height()) / 2, program.name, theme::INK);
     (program.paint)(x, y + TITLE, w, program.h);
 }
 
@@ -169,7 +191,7 @@ pub fn click(x: i32, y: i32) -> bool {
     DIRTY.store(true, Ordering::Release);
 
     if ly < TITLE as i32 {
-        if lx >= 8 && lx < 20 && ly >= 5 && ly < 17 {
+        if lx >= 7 && lx < 21 && ly >= 4 && ly < 18 {
             close(app);
         } else {
             DRAG.store(app, Ordering::Release);
@@ -196,7 +218,7 @@ pub fn drag(x: i32, y: i32) {
 
     let program = &PROGRAMS[app];
     let maxx = framebuffer::width().saturating_sub(program.w) as i32;
-    let maxy = dock::top().saturating_sub(program.h + TITLE).max(bar::BAR) as i32;
+    let maxy = dock::top().saturating_sub(program.h + TITLE) as i32;
     let nx = (x - GRABX.load(Ordering::Acquire)).clamp(0, maxx);
     let ny = (y - GRABY.load(Ordering::Acquire)).clamp(bar::BAR as i32, maxy);
 

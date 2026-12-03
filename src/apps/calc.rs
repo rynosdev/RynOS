@@ -7,9 +7,9 @@
 
 use core::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, Ordering};
 
-use crate::video::{font, framebuffer};
+use crate::video::{font, framebuffer, ui::theme};
 
-use super::Program;
+use super::{tile, Program};
 
 pub const PROGRAM: Program = Program {
     name: "Calculator",
@@ -30,12 +30,11 @@ const GRIDY: u32 = PAD + DISP + GAP;
 const DXW: u32 = CELL * 4 + GAP * 3;
 
 fn icon(x: u32, y: u32) {
-    framebuffer::rect(x, y, 40, 40, 0xF0654A);
-    framebuffer::rect(x, y, 40, 2, 0xF58A75);
-    framebuffer::rect(x, y + 37, 40, 3, 0xC94E38);
-    framebuffer::rect(x + 13, y + 12, 14, 5, 0xFFFFFF);
-    framebuffer::rect(x + 13, y + 23, 14, 5, 0xFFFFFF);
-    framebuffer::rect(x + 32, y + 5, 5, 5, 0xFFD166);
+    tile(x, y, theme::CORAL, theme::CORAL_LIGHT, theme::CORAL_DARK);
+    framebuffer::rect(x + 9, y + 11, 18, 5, theme::CORAL_DARK);
+    framebuffer::rect(x + 10, y + 11, 16, 4, theme::WHITE);
+    framebuffer::rect(x + 9, y + 22, 18, 5, theme::CORAL_DARK);
+    framebuffer::rect(x + 10, y + 22, 16, 4, theme::WHITE);
 }
 
 const KEYS: [[u8; 3]; 4] = [
@@ -149,19 +148,19 @@ fn number(x: u32, y: u32, value: i64) {
         buf[pos] = b'-';
     }
 
-    let s = core::str::from_utf8(&buf[pos..]).unwrap_or("");
+    let s = unsafe { core::str::from_utf8_unchecked(&buf[pos..]) };
 
-    font::text(x - font::textw(s), y, s, 0x161616);
+    font::text(x - font::textw(s), y, s, theme::TEXT);
 }
 
 fn button(x: u32, y: u32, w: u32, h: u32, label: u8) {
     let op = matches!(label, b'+' | b'-' | b'x' | b'/' | b'=');
     let (bg, fg) = if op {
-        (0x3B7BE0, 0xFFFFFF)
+        (theme::ACCENT, theme::WHITE)
     } else if label == b'C' {
-        (0xD9D9D9, 0x161616)
+        (theme::KEY_CLEAR, theme::TEXT)
     } else {
-        (0xE9E9E9, 0x161616)
+        (theme::KEY, theme::TEXT)
     };
 
     framebuffer::rect(x, y, w, h, bg);
@@ -191,7 +190,7 @@ pub fn paint(x: u32, y: u32, _: u32, _: u32) {
     let dx = x + PAD;
     let dy = y + PAD;
 
-    framebuffer::rect(dx, dy, DXW, DISP, 0xFFFFFF);
+    framebuffer::rect(dx, dy, DXW, DISP, theme::WHITE);
 
     let op = OP.load(Ordering::Acquire);
     let value = if ENTER.load(Ordering::Acquire) {

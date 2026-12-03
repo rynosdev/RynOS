@@ -17,8 +17,8 @@ hstart:
     dw 5
     dw 0
     dd 20
-    dd 800
-    dd 600
+    dd 0
+    dd 0
     dd 32
     dd 0
     dw 0

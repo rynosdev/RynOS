@@ -10,6 +10,8 @@ use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use crate::cpu::rtc;
 use crate::video::{font, framebuffer};
 
+use super::theme;
+
 pub const BAR: u32 = 24;
 
 const IH: u32 = 22;
@@ -19,6 +21,7 @@ const TITLE: &str = "RynOS";
 #[derive(Clone, Copy)]
 pub enum Act {
     None,
+    Info,
     Shutdown,
     Reboot,
 }
@@ -33,7 +36,11 @@ static OPEN: AtomicBool = AtomicBool::new(false);
 static HOVER: AtomicU32 = AtomicU32::new(0);
 static DIRTY: AtomicBool = AtomicBool::new(false);
 
-const ITEMS: [Item; 2] = [
+const ITEMS: [Item; 3] = [
+    Item {
+        text: "Info",
+        act: Act::Info,
+    },
     Item {
         text: "Shutdown",
         act: Act::Shutdown,
@@ -67,18 +74,18 @@ fn boxh() -> u32 {
 }
 
 fn bar() {
-    framebuffer::rect(0, 0, framebuffer::width(), BAR, 0xF4F6FA);
-    framebuffer::rect(0, BAR - 1, framebuffer::width(), 1, 0xC7D0DD);
+    framebuffer::rect(0, 0, framebuffer::width(), BAR, theme::TOP);
+    framebuffer::rect(0, BAR - 1, framebuffer::width(), 1, theme::TOP_LINE);
 }
 
 fn title() {
     let w = font::textw(TITLE) + 10;
 
     if OPEN.load(Ordering::Acquire) {
-        framebuffer::rect(5, 0, w, BAR, 0x3B7BE0);
-        font::text(10, 4, TITLE, 0xFFFFFF);
+        framebuffer::rect(5, 0, w, BAR, theme::ACCENT);
+        font::text(10, 4, TITLE, theme::WHITE);
     } else {
-        font::text(10, 4, TITLE, 0x111827);
+        font::text(10, 4, TITLE, theme::INK);
     }
 }
 
@@ -107,10 +114,10 @@ fn clock(t: rtc::Time) {
     buf[i] = b'0' + t.min % 10;
     i += 1;
 
-    let s = core::str::from_utf8(&buf[..i]).unwrap_or("");
+    let s = unsafe { core::str::from_utf8_unchecked(&buf[..i]) };
     let x = framebuffer::width() - 10 - font::textw(s);
 
-    font::text(x, 4, s, 0x111827);
+    font::text(x, 4, s, theme::INK);
 }
 
 fn dropdown() {
@@ -119,17 +126,17 @@ fn dropdown() {
     let w = boxw();
     let hover = HOVER.load(Ordering::Acquire);
 
-    framebuffer::rect(x, y, w, boxh(), 0xF8F8F8);
+    framebuffer::rect(x, y, w, boxh(), theme::MENU);
 
     for (i, item) in ITEMS.iter().enumerate() {
         let iy = y + 4 + i as u32 * IH;
         let ty = iy + (IH - font::height()) / 2;
 
         if hover == i as u32 + 1 {
-            framebuffer::rect(x, iy, w, IH, 0x3B7BE0);
-            font::text(x + PAD, ty, item.text, 0xFFFFFF);
+            framebuffer::rect(x, iy, w, IH, theme::ACCENT);
+            font::text(x + PAD, ty, item.text, theme::WHITE);
         } else {
-            font::text(x + PAD, ty, item.text, 0x111827);
+            font::text(x + PAD, ty, item.text, theme::INK);
         }
     }
 }

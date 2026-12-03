@@ -21,15 +21,24 @@ mod video;
 
 use core::arch::asm;
 use core::ptr::read_unaligned;
+use core::sync::atomic::{AtomicU64, Ordering};
 
 use cpu::{gdt, idt, interrupts, pit, power, rtc};
 use drivers::ata::ata;
 use drivers::ps2::mouse;
 use fs::rfs::Rfs;
-use video::{bar, dock, framebuffer, windows};
+use video::{framebuffer, ui::{bar, dock, windows}};
 
 const BOOT: u32 = 0x36D7_6289;
 const FB: u32 = 8;
+const MEM: u32 = 0;
+const MEMMAP: u32 = 6;
+
+static MEMKB: AtomicU64 = AtomicU64::new(0);
+
+pub fn memkb() -> u64 {
+    MEMKB.load(Ordering::Acquire)
+}
 
 fn u32at(ptr: *const u8, off: usize) -> u32 {
     unsafe { read_unaligned(ptr.add(off) as *const u32) }
@@ -50,6 +59,30 @@ fn video(info: u64) -> bool {
 
         if size < 8 {
             break;
+        }
+
+        if kind == MEM && size >= 16 {
+            let kb = u32at(ptr, off + 8) as u64 + u32at(ptr, off + 12) as u64;
+
+            MEMKB.store(kb, Ordering::Release);
+        }
+
+        if kind == MEMMAP && size >= 16 {
+            let esize = u32at(ptr, off + 8) as usize;
+            let mut pos = off + 16;
+            let mut kb = 0u64;
+
+            while esize >= 24 && pos + esize <= off + size {
+                if u32at(ptr, pos + 16) == 1 {
+                    kb += u64at(ptr, pos + 8) / 1024;
+                }
+
+                pos += esize;
+            }
+
+            if kb != 0 {
+                MEMKB.store(kb, Ordering::Release);
+            }
         }
 
         if kind == FB && size >= 32 {
@@ -113,6 +146,7 @@ fn paint(time: rtc::Time) {
 
 fn act(action: bar::Act) {
     match action {
+        bar::Act::Info => windows::open(apps::INFO),
         bar::Act::Shutdown => power::shutdown(),
         bar::Act::Reboot => power::reboot(),
         bar::Act::None => {}
@@ -209,12 +243,18 @@ pub extern "C" fn kmain(magic: u32, info: u64) -> ! {
             mouse::show();
         }
 
+        let anim = dock::tick();
         let movedwindow = windows::dirty();
         let movedbar = bar::dirty();
 
         if movedwindow || movedbar {
             mouse::hide();
             paint(time);
+            mouse::show();
+        } else if anim {
+            mouse::hide();
+            dock::paint();
+            dock::flush();
             mouse::show();
         }
 

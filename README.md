@@ -4,7 +4,7 @@ RynOS
 Small x86_64 OS for old and weak laptops.
 Written in Rust and NASM.
 
-![RynOS](docs/screenshot.png)
+![RynOS](docs/test003.png)
 
 Build & Run
 -----------

@@ -5,8 +5,6 @@
  * Video
  */
 
-pub mod bar;
-pub mod dock;
 pub mod font;
 pub mod framebuffer;
-pub mod windows;
+pub mod ui;

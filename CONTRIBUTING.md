@@ -17,7 +17,6 @@ Example
  * yourfile.rs/asm etc
  * Short description
  */
-
 ```
 
 - Put your name in the copyright line

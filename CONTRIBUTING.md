@@ -6,20 +6,22 @@ Thanks for wanting to help RynOS.
 File headers
 ------------
 
-Every file starts with five lines in top
+Every file starts with five lines at the top
 
-Example:
+Example
 
+```
 /*
  * License: GPL-2.0-only
  * Copyright (C) 2026, your name
  * yourfile.rs/asm etc
  * Short description
  */
+```
 
--Put your name in the copyright line
--Put the real file name
--One line about the file
+- Put your name in the copyright line
+- Put the real file name
+- One line about the file
 
 Code rules
 ----------

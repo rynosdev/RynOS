@@ -97,6 +97,7 @@ pub fn paint(x: u32, y: u32, w: u32, _: u32) {
     let mut diskbuf = [0u8; 64];
     let mut gpubuf = [0u8; 64];
     let mut rambuf = [0u8; 64];
+    let mut osbuf = [0u8; 64];
 
     let cpu = cpuid::vendor(&mut vendor_buf);
 
@@ -139,7 +140,8 @@ pub fn paint(x: u32, y: u32, w: u32, _: u32) {
     framebuffer::rect(x, y + 8, w, 1, theme::TOP_LINE);
 
     let names = ["OS", "CPU", "GPU", "DISK", "RAM"];
-    let values = ["RynOS 0.0.1", cpu, gpu, disk, ram];
+    let os = put(&mut osbuf, &["RynOS ", env!("CARGO_PKG_VERSION")]);
+    let values = [os, cpu, gpu, disk, ram];
 
     for i in 0..names.len() {
         let row = y + 18 + i as u32 * 40;

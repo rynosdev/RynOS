@@ -65,6 +65,12 @@ fn push(app: usize) {
     ZN.store(n + 1, Ordering::Release);
 }
 
+fn moveup(at: usize, n: usize) {
+    for i in at..n - 1 {
+        Z[i].store(Z[i + 1].load(Ordering::Acquire), Ordering::Release);
+    }
+}
+
 fn top(app: usize) {
     let Some(at) = find(app) else {
         return;
@@ -72,10 +78,7 @@ fn top(app: usize) {
 
     let n = ZN.load(Ordering::Acquire);
 
-    for i in at..n - 1 {
-        Z[i].store(Z[i + 1].load(Ordering::Acquire), Ordering::Release);
-    }
-
+    moveup(at, n);
     Z[n - 1].store(app, Ordering::Release);
 }
 
@@ -86,10 +89,7 @@ fn untop(app: usize) {
 
     let n = ZN.load(Ordering::Acquire);
 
-    for i in at..n - 1 {
-        Z[i].store(Z[i + 1].load(Ordering::Acquire), Ordering::Release);
-    }
-
+    moveup(at, n);
     ZN.store(n - 1, Ordering::Release);
 }
 

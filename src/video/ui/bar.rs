@@ -51,14 +51,6 @@ const ITEMS: [Item; 3] = [
     },
 ];
 
-fn boxx() -> u32 {
-    5
-}
-
-fn boxy() -> u32 {
-    BAR
-}
-
 fn boxw() -> u32 {
     let mut w = 0;
 
@@ -121,8 +113,8 @@ fn clock(t: rtc::Time) {
 }
 
 fn dropdown() {
-    let x = boxx();
-    let y = boxy();
+    let x = 5;
+    let y = BAR;
     let w = boxw();
     let hover = HOVER.load(Ordering::Acquire);
 
@@ -162,8 +154,8 @@ fn toggle(open: bool) {
 }
 
 fn itemat(x: i32, y: i32) -> Option<usize> {
-    let left = boxx() as i32;
-    let top = (boxy() + 4) as i32;
+    let left = 5;
+    let top = (BAR + 4) as i32;
     let w = boxw() as i32;
     let h = (ITEMS.len() as u32 * IH) as i32;
 
@@ -208,7 +200,7 @@ pub fn hover(x: i32, y: i32) {
 
     if HOVER.swap(next, Ordering::AcqRel) != next {
         dropdown();
-        framebuffer::flushrect(boxx(), boxy(), boxw(), boxh());
+        framebuffer::flushrect(5, BAR, boxw(), boxh());
     }
 }
 

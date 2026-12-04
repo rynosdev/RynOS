@@ -23,7 +23,16 @@ Build and run
 You need rustup nightly, nasm, qemu, grub-mkrescue and xorriso.
 
     ./build
-    ./buildandrun
+    ./run
+
+Hardware
+--------
+
+RynOS boot with GRUB on x86_64 with BIOS
+
+It uses VESA framebuffer, PS/2, and ATA disk
+
+UEFI only
 
 Hardware
 --------
